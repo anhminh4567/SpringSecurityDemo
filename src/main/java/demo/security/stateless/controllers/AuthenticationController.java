@@ -1,8 +1,13 @@
 package demo.security.stateless.controllers;
 
 import demo.security.stateless.dtos.AuthResponse;
+import demo.security.stateless.models.User;
+import demo.security.stateless.models.UserRolesEnum;
+import demo.security.stateless.repositories.UserRepository;
 import demo.security.stateless.services.JwtService;
 import demo.security.stateless.services.RefreshTokenService;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,6 +15,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,29 +23,43 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.stream.Collectors;
 
-
+record RegisterRequest(@NotEmpty String email,@NotEmpty String password) {}
 record LoginRequest(String username, String password) {}
 record RefreshRequest(String refreshToken) {}
 record LogoutRequest(String refreshToken) {}
 
 @RestController("Authentication Controller")
 @RequestMapping()
-
 public class AuthenticationController {
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
-
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
     public AuthenticationController(AuthenticationManager authenticationManager,
                                     JwtService jwtService,
-                                    RefreshTokenService refreshTokenService) {
+                                    RefreshTokenService refreshTokenService,
+                                    UserRepository userRepository,
+                                    PasswordEncoder passwordEncoder) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
-
+    @PostMapping("/register")
+    public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
+        var encryptedPass = passwordEncoder.encode(request.password());
+        var user = new User();
+        user.setEmail(request.email());
+        user.setPassword(encryptedPass);
+        user.setRole(UserRolesEnum.USER);// Hash password in production
+        var savedUser = userRepository.save(user);
+        return login(new LoginRequest(savedUser.getEmail(), request.password()));
+    }
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {

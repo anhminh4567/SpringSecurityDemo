@@ -4,7 +4,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.event.EventListener;
 import org.springframework.core.env.ConfigurableEnvironment;
 
 @SpringBootApplication
@@ -24,5 +26,6 @@ public class StatelessApplication {
         logger.info("Application Url: {} ",
                 "http://localhost:" + env.getProperty("server.port", "8080"));
     }
+
 
 }
