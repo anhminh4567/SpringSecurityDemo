@@ -14,6 +14,7 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @Slf4j
@@ -31,7 +32,7 @@ public class JwtService {
     public String generateAccessToken(String userId, Collection<String> roles) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("roles", roles);
-        claims.put("type", "access");
+        claims.put(TOKEN_TYPE_CLAIM, "access");
         var utcNow = Instant.now();
         return Jwts.builder()
                 .subject(userId)
@@ -45,7 +46,7 @@ public class JwtService {
     // Generate Refresh Token
     public String generateRefreshToken(String username) {
         Map<String, Object> claims = new HashMap<>();
-        claims.put("type", "refresh");
+        claims.put(TOKEN_TYPE_CLAIM, "refresh");
         return Jwts.builder()
                 .subject(username)
                 .claims(claims)
@@ -102,6 +103,6 @@ public class JwtService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload()
-                .get("type", String.class);
+                .get(TOKEN_TYPE_CLAIM, String.class);
     }
 }
